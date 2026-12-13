@@ -17,7 +17,7 @@ __all__ = [
 @dataclass
 class Params:
     ## Physical/geometric constants ##
-    year: float = 365.25*86400.0
+    year: float = 365.25*86400.0  # s      a year in seconds
     alpha_S: float = 0.75e-3  # psu^(-1)   haline expansion coeff
     alpha_T: float = 0.17e-3  # °C^(-1)    thermal expansion coeff
     rho_0: float = 1029.0  # kg/m^3
@@ -34,6 +34,8 @@ class Params:
     
     ## The next functions are for when Fbar depends on time
     F_func: Callable[[float], float] = None 
+    is_const = True
+    is_sin = False
 
     def __post_init__(self):              # If no function is chose we keep Fbar as constant 
         if self.F_func is None :
@@ -54,7 +56,7 @@ class Params:
     def P_func(self, t: float) -> float:
         return self.F_to_P * self.F_func(t)
 
-    # Derivated valued 
+    # A lot of these derivated values could have been simply defined before like the others because they never change, but at least it guarantees that we cannot change one without changing another in a nonrealistic way.  
     @property
     def q(self) -> float:
       return self.transport / (self.alpha_T * self.theta) ** 2
@@ -352,8 +354,11 @@ def time_evolution(F_bar=3.25, dS0=1.0, dt=3.33e-3, N = 300000, noise = True, se
     y0 = dS0/p.scale_S
 
     time_adim = np.linspace(0, N*dt, N+1)
+    time = time_adim*p.t_d_years
     y_values = np.zeros(N+1)
     y_values[0] = y0
+    
+    fig, ax = plt.subplots(figsize=(9, 5))
 
     if noise:
         noise_array = rng.normal(0, p.sigma_P, size=N)
@@ -362,25 +367,50 @@ def time_evolution(F_bar=3.25, dS0=1.0, dt=3.33e-3, N = 300000, noise = True, se
         noise_array = np.zeros(N+1)
         noise_text = ""
     
-    for i in range(N):
-        t_sec = time_adim[i]*p.t_d
-        P_t = p.P_func(t_sec)           # This is for the bonus, letting P_bar be dependent of time
-
-        y = y_values[i]
-        y_values[i+1] = y + dt*(-(1+p.mu2*(y-1)**2)*y + P_t + noise_array[i] )
-        
-    fig, ax = plt.subplots(figsize=(9, 5))
-
-    time = time_adim*p.t_d_years 
-    dS_values = y_values*p.scale_S
-
     eqs, is_stable = equilibriums(p.P_bar, p.mu2)
 
-    dS_eqs = eqs*p.scale_S
-    ax.hlines(y=dS_eqs[is_stable], xmin=0, xmax=time[-1], linestyles="--", colors="forestgreen", alpha = 0.7, label="Stable equilibria")
-    ax.hlines(y=dS_eqs[~is_stable], xmin=0, xmax=time[-1], linestyles="--", colors="crimson", alpha = 0.7, label="Unstable equilibria")
-    ax.grid(True, linestyle="--", alpha=0.5)
+    # This is for the bonus, letting P_bar be dependent of time
+    if not p.is_const and not p.is_sin:  # If the function of F is linear or exponential we calculate the euilibria every 100 step
+        t_sec_arr = time_adim * p.t_d
+        P_t_arr = np.array([p.P_func(t) for t in t_sec_arr])  
+
+        for i in range(N):
+            y = y_values[i]
+            y_values[i + 1] = y + dt * (-(1 + p.mu2 * (y - 1)**2) * y + P_t_arr[i] + noise_array[i])
+
+        step = max(1, N // 1000)
+        idx_sub = np.arange(0, N + 1, step)
+        equilibria = np.full((len(idx_sub), 3), np.nan)
+
+        for k, idx in enumerate(idx_sub):
+            eq_arr, _ = equilibriums(P_t_arr[idx], p.mu2)
+            if len(eq_arr) == 3:
+                equilibria[k] = eq_arr
+            elif len(eq_arr) == 1:
+                col = 0 if eq_arr[0] < 0.5 else 2
+                equilibria[k, col] = eq_arr[0]
+
+        time_eq = time[idx_sub]
+        dS_eqs = equilibria * p.scale_S
+        ax.plot(time_eq, dS_eqs[:, 0], "--", color="forestgreen", alpha=0.7, label="Stable equilibria")
+        ax.plot(time_eq, dS_eqs[:, 1], "--", color="crimson", alpha=0.7, label="Unstable equilibrium")
+        ax.plot(time_eq, dS_eqs[:, 2], "--", color="forestgreen", alpha=0.7)  
+    else:
+        for i in range(N):
+            t_sec = time_adim[i]*p.t_d
+            P_t = p.P_func(t_sec)    
+
+            y = y_values[i]
+            y_values[i+1] = y + dt*(-(1+p.mu2*(y-1)**2)*y + P_t + noise_array[i] )
+
+        dS_eqs = eqs*p.scale_S
+        if not p.is_sin: # If Fbar is constant we plot the lines of the euilibria and if it is sinusoidal we don't plot anything because it's too messy
+            ax.hlines(y=dS_eqs[is_stable], xmin=0, xmax=time[-1], linestyles="--", colors="forestgreen", alpha = 0.7, label="Stable equilibria")
+            ax.hlines(y=dS_eqs[~is_stable], xmin=0, xmax=time[-1], linestyles="--", colors="crimson", alpha = 0.7, label="Unstable equilibria")
     
+    dS_values = y_values*p.scale_S
+
+    ax.grid(True, linestyle="--", alpha=0.5)
     ax.plot(time, dS_values, linewidth=0.7, color='firebrick')
     ax.set_xlabel("Time [yr]")
     ax.set_ylabel("Salinity difference ΔS [psu]")
@@ -469,6 +499,7 @@ def theoretical_average(F_bar=3.25, dt=3.33e-3, start_point=0):
     return t_adim*p.t_d_years, D, V_b-V_s
 
 if __name__ == "__main__":
+    print(f"t_d = {p.t_d_years} years\nq = {p.q} m^3/s\nalpha = {p.t_d/p.t_r}\nmu² = {p.mu2}\n ")
     run_part1()
     plot_potential()
     time_evolution()

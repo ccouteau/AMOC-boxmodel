@@ -64,17 +64,23 @@ else: F_choice = "Constant (F̄)"
 
 if F_choice == "Constant (F̄)":
     p.F_func = lambda t: p.F_constant(t)
+    p.is_const = True
+    p.is_sin = False
 
 elif F_choice == "Linear (F̄ + αt)":
     alpha_kyr = st.sidebar.number_input("α [m yr⁻¹ / kyr]", min_value=-0.2, max_value=0.2, value=0.002, step=0.0002, format="%.4f")
     alpha = alpha_kyr/(1000.0*(p.year)**2) # m/s²
 
     p.F_func = lambda t: p.F_linear(t, alpha)
+    p.is_const = False
+    p.is_sin = False
 
 elif F_choice == "Exponential (F̄.eᵝᵗ)":
     beta_kyr = st.sidebar.number_input("β [kyr⁻¹]", min_value=-2.0, max_value=2.0, value=0.005, step=0.001, format="%.4f")
     beta = beta_kyr/(1000.0*p.year) # 1/s
     p.F_func = lambda t: p.F_exponential(t, beta)
+    p.is_const = False
+    p.is_sin = False
 
 elif F_choice == "Sinusoidal (F̄ + A.sin(ωt))":
     A_yr = st.sidebar.number_input("A [m yr⁻¹]", min_value=0.5, max_value=6.0, value=1.5, step=0.2)
@@ -83,6 +89,8 @@ elif F_choice == "Sinusoidal (F̄ + A.sin(ωt))":
     omega = 2*np.pi/(T_kyr*1000.0*p.year) # rad/s
     A = A_yr/p.year
     p.F_func = lambda t: p.F_sinusoidal(t, A, omega)
+    p.is_const = False
+    p.is_sin = True
 
 else:
     raise ValueError("String must be included in st.numberinput")
@@ -148,14 +156,18 @@ if plot_choice == plot2_2:
             start_point = 0
         if way == "From collapsed to active":
             start_point = 2
-        st.subheader("Mean transition time (Cessi 4.9)")
-        try:
-            th_time, D, v_b = theoretical_average(F_bar=F_bar, start_point=start_point)
-            st.success(f"**Expected mean waiting time :** {th_time:,.1f} years")
-            st.write(rf"Here $D = {D:.2f}$ and $V(y_b) = {v_b:.2f}$. The calculation is true as long as $D << V(y_b)$")
-        except Exception as e:
-            st.error(e)
         
+        def mean_time_theory():
+            st.subheader("Mean transition time (Cessi 4.9)")
+            try:
+                th_time, D, v_b = theoretical_average(F_bar=F_bar, start_point=start_point)
+                st.success(f"**Expected mean waiting time :** {th_time:,.1f} years")
+                st.write(rf"Here $D = {D:.2f}$ and $V(y_b) = {v_b:.2f}$. The calculation is true as long as $D << V(y_b)$")
+            except Exception as e:
+                st.error(e)
+        
+        if p.is_const : 
+            mean_time_theory()
 
         st.subheader("Mean transition time (Monte-Carlo)")
 
@@ -201,4 +213,3 @@ def constants_box():
 
 if st.sidebar.button("⚙️ Physical constants", use_container_width=True):
     constants_box()
-    
