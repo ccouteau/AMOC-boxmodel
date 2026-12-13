@@ -1,0 +1,475 @@
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{siunitx}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{epstopdf}
+\usepackage[utf8]{inputenc}
+\usepackage{geometry} 
+\usepackage{placeins}
+\usepackage{xspace}
+\usepackage{url}
+\geometry{left=2.5cm,right=2.5cm,top=2.5cm,bottom=2.5cm}
+
+\newcommand{\Fbar}{\ensuremath{\bar{F}}\xspace}
+\newcommand{\See}[1]{[see Fig.~\ref{#1}]}
+\newcommand{\mpyr}{\ensuremath{\text{ m yr}^{-1}}}
+
+\setcounter{secnumdepth}{4} 
+\numberwithin{equation}{section}
+
+%%%  TITLE AND ABSTRACT  %%%
+
+\title{%
+  Multiple equilibria and abrupt changes \\
+    of the oceanic thermohaline circulation \\
+  \large LPHYS2162 - Personal Project  \\}
+
+\author{Célian Couteau, Denis Collin}
+\date{Academic year 2026 - 2027}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+The Atlantic Meridional Overturning Circulation (AMOC) plays a central role in the temperature regulation of the world. However, it has shown abrupt changes in the past and a future collapse could lead to non-negligible cooling in some regions of Europe. This work discusses the modeling of the AMOC by the two-box model formulated in Cessi (1994) and the study of its dynamics, its stability and hysteresis in a purely deterministic approach. We then include some stochastic forcing to see how it could induce transitions between the equilibria of the system and the conditions required for them to occur. Finally, we explore how a time-dependent mean freshwater flux impacts the likelihood of these transitions. 
+\end{abstract}
+
+\vspace{0.4cm}
+\hrule
+\vspace{0.4cm}
+
+
+%%%  1. INTRODUCTION  %%%
+
+\section{Introduction}
+This project has been carried out as part of the course LPHYS2162 - Introduction to the physics of the climate system and its modeling taught by Profs.\ Massonnet François and Goosse Hugues. 
+
+In this report, we study the Stommel box-model of the AMOC as formalized by Cessi (1994)~\cite{cessi1994}, using the physical parameters values defined therein. The paper is organized as follows: Section~\ref{sec:formulation} briefly goes over the modelling of the AMOC and the equations that govern it; Section~\ref{sec:deterministic} presents the deterministic two-box model, its equilibrium states, and its hysteresis; Section~\ref{sec:stochastic} introduces stochastic freshwater noise and compares numerical Monte Carlo escape times with theoretical predictions and finally investigates the impact of a time-dependent mean freshwater flux $\Fbar(t)$ on transition probabilities.
+
+All numerical simulations and figures presented in this study were generated using a dedicated Python codebase, accompanied by an interactive Streamlit web interface. The application is accessible online at \url{https://amoc-boxmodel-cessi.streamlit.app/}, and the full source code is available on GitHub at 
+
+\noindent \url{https://github.com/ccouteau/AMOC-boxmodel}. 
+
+%%%  2. MODEL FORMULATION AND REDUCTION  %%%
+
+\section{Model Formulation and Reduction}
+\label{sec:formulation}
+\subsection{Governing Equations}
+We will start by modeling the AMOC using a simple Stommel-like two-box model~\cite{stommel1961,cessi1994}. The first box represents the low-latitude, warm water region, while the second represents the high-latitude, colder water region. As shown in Cessi (1994), the evolution of the meridional temperature and salinity differences between the two boxes, $\Delta T \equiv T_1 - T_2$ and $\Delta S \equiv S_1 - S_2$, is governed by:
+
+\begin{subequations}
+\label{eq:stommel_dim}
+\begin{align}
+  \frac{d}{dt} \Delta T &= -\frac{\Delta T - \theta}{\tau_r} - Q(\Delta \rho)\Delta T \label{eq:stommel_dT} \\
+  \frac{d}{dt} \Delta S &= \frac{F(t)}{H} S_0 - Q(\Delta \rho)\Delta S \label{eq:stommel_dS}
+\end{align}
+\end{subequations}
+where $\theta$ is the prescribed atmospheric temperature that $\Delta T$ relaxes towards with $\tau_r$ the thermal relaxation timescale. In addition, $\Delta S$ is driven by the net freshwater surface flux $F(t)$, a reference salinity $S_0$, and the mean depth of the ocean $H$. Both boxes exchange properties via the exchange rate $Q(\Delta \rho)$, which depends on the meridional density contrast 
+\begin{equation}
+    \Delta \rho = \alpha_S \Delta S - \alpha_T \Delta T.  
+    \label{eq:state}
+\end{equation}
+We adopt a quadratic exchange function of the form
+\begin{equation}
+Q(\Delta \rho) = t_d^{-1} + \frac{q}{V}(\Delta \rho)^2
+\end{equation}
+where $t_d$  is the horizontal diffusive timescale, $V$ is the control volume of a box, and $q$ characterizes the advective transport. 
+
+\subsection{Reduction to a one-dimensional system}
+
+Following Cessi (1994), we introduce the non-dimensional variables 
+\begin{equation}
+x \equiv \frac{\Delta T}{\theta}, \qquad y \equiv \frac{\alpha_S \Delta S}{\alpha_T \theta}, \qquad t' \equiv \frac{t}{t_d}
+\end{equation}
+and dropping the prime on time for convenience, the coupled system (2.1) transforms into:
+\begin{subequations}
+  \label{eq:nondim}
+  \begin{align}
+    \dot{x} &= -\alpha(x - 1) - x\left[1 + \mu^2(x - y)^2\right] \label{eq:nondim_x} \\
+    \dot{y} &= p(t) - y\left[1 + \mu^2(x - y)^2\right] \label{eq:nondim_y}
+   \end{align}
+\end{subequations}
+where \quad $\alpha \equiv t_d / \tau_r$, \quad $\mu^2 \equiv t_d / t_a$ \quad with $t_a = V / \left[q(\alpha_T \theta)^2\right]$ the advective timescale. 
+
+Finally, we find the non-dimensional freshwater flux $p(t)$:
+\begin{equation}
+  p(t) = \frac{\alpha_S S_0 t_d}{\alpha_T \theta H} F(t)
+\end{equation}
+Because thermal relaxation occurs on a much shorter timescale than the horizontal diffusion ($\tau_r \approx 25\text{ days}$ versus $t_d \approx 219\text{ years}$), the parameter $\alpha \approx 3.19 \times 10^3$ is very large.\footnote{For Cessi, $\alpha \approx 3.6 \times 10^3$ but $\alpha = t_d/\tau_r$ which gives $3.19\times 10^{-3}$ for the values gave in the paper. } In this limit ($\alpha \gg 1$), the temperature gradient relaxes almost instantaneously to its prescribed value, yielding $$x = 1 + \mathcal{O}(\alpha^{-1}).$$ Substituting $x = 1$ into \eqref{eq:nondim} reduces the dynamics to a single one-dimensional differential equation for the non-dimensional salinity gradient $y(t)$:
+\begin{equation}
+  \dot{y} = -\left[1 + \mu^2(y - 1)^2\right]y + p(t)
+  \label{eq:reduction_1d}
+\end{equation}
+\subsection{Values for computation}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Physical and dimensionless parameter values used in the simulations, following Cessi (1994)~\cite{cessi1994}.}
+\label{tab:parameters}
+\begin{tabular}{lc@{\hspace{2.5em}}lc}
+\toprule
+\textbf{Parameter} & \textbf{Value} & \textbf{Parameter} & \textbf{Value} \\
+\midrule
+$H$ & $4500\,\mathrm{m}$ & $\tau_r$ & $25\,\mathrm{days}$ \\
+$V$ & $1.11 \times 10^{16}\,\mathrm{m^3}$ & $t_d$ & $219\,\mathrm{yr}$ \\
+$\theta$ & $20\,^{\circ}\mathrm{C}$ & $q$ & $1.04 \times 10^{12}\,\mathrm{m^3\,s^{-1}}$ \\
+$S_0$ & $35\,\mathrm{psu}$ & $\alpha$ & $3.19 \times 10^{3}$ \\
+$\alpha_T$ & $1.7 \times 10^{-4}\,^{\circ}\mathrm{C}^{-1}$ & $\mu^2$ & $7.43$ \\
+$\alpha_S$ & $7.5 \times 10^{-4}\,\mathrm{psu}^{-1}$ & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\FloatBarrier
+
+
+%%%  3. DETERMINISTIC DYNAMICS  %%%
+
+\clearpage
+\section{Deterministic Dynamics: Bistability and Hysteresis}
+\label{sec:deterministic}
+
+In this section, we will examine the deterministic regime of the two-box model by setting the freshwater flux to a constant value $$F(t) = \Fbar.$$
+This does not change anything we deduced from the equations before except that we can also consider that the dimensionless freshwater flux $p(t)$  now equals $$p(t) = \bar{p}.$$
+
+\subsection{Multiple Equilibria}
+
+Stationary solutions of the system correspond to states where the time derivatives for both $\Delta T$ and $\Delta S$ vanish ($\frac{d}{dt}\Delta T = 0$ and $\frac{d}{dt}\Delta S = 0$). Setting the right sides of eqs.~\eqref{eq:stommel_dim} to zero yields the temperature and salinity gradients at steady-state, as functions of $\Delta \rho$:
+\begin{equation}
+  \Delta T_{\mathrm{eq}} = \frac{\theta}{1 + \tau_r Q(\Delta \rho)}, \qquad \Delta S_{\mathrm{eq}} = \frac{\Fbar S_0}{H Q(\Delta \rho)}.
+\end{equation}
+Substituting these expressions into the equation of state \eqref{eq:state} defines the steady-state residual function:
+\begin{equation}
+  R(\Delta \rho) \equiv \Delta \rho - \left(\alpha_S \Delta S_{\mathrm{eq}} - \alpha_T \Delta T_{\mathrm{eq}}\right),
+  \label{eq:residual}
+\end{equation}
+whose roots ($R(\Delta \rho) = 0$) give the equilibrium states of the system. Plotting this residual as a function of $\Delta \rho$ shows theses states, as the roots lie where the curve intersects the horizontal axis and the slope at these points tells us if they are stable or unstable. A positive slope shows a stable state while a negative slope shows an unstable state.\\
+
+For a freshwater flux of $\Fbar = \qty{3.25}{m.yr^{-1}}$, the residual curve intersects the horizontal axis at three distinct points, denoted $E_1$, $E_2$, and $E_3$ \See{fig:residual}. $E_1$ corresponds to what is called the stable \textbf{active} state and $E_3$ the stable \textbf{collapsed} state. $E_2$ is a saddle point which is the threshold beyond which the system will switch from one state to the other.\\
+
+The \textbf{active state} defines when the thermal contribution dominates over the haline contribution, so that $\alpha_T \Delta T > \alpha_S \Delta S$. From eq. \eqref{eq:state}, this implies $\Delta \rho < 0$. Both $E_1$ and $E_2$ satisfy this condition, but $E_2$ is unstable: at $E_2$, a small increase in salinity weakens the circulation so strongly that less salt is exported as $\Delta \rho$ moves closer to $0$, which increases the salinity further and amplifies the perturbation. Conversely, at $E_1$, the circulation is strong; an increase in salinity enhances salt export and damps the perturbation. Only $E_1$ is therefore retained as the stable active state.\\
+
+The \textbf{collapsed state} defines when the thermal contribution is weaker than the haline contribution, so that $\alpha_T \Delta T < \alpha_S \Delta S$, which this time gives $\Delta \rho > 0$. Only $E_3$ satisfies this condition, and it is linearly stable.
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.67\textwidth]{ResidualF325.png}
+  \caption{Plot of the residual $R(\Delta \rho)$ defined in eq.~\eqref{eq:residual} for $\Fbar = 3.25\mpyr$}
+  \label{fig:residual}
+\end{figure}
+
+
+\subsection{Critical Thresholds and Hysteresis}
+ When $\Fbar = \qty{2.30}{m.yr^{-1}}$, which Cessi (1994) \cite{cessi1994} proposes as best estimate from observations, there is only one stationary solution, so the system is not bistable. However, for $\Fbar = \qty{3.25}{m.yr^{-1}}$, the system becomes bistable, showing both an active and a collapsed AMOC state. 
+
+Clearly, the number and stability of the equilibria depend on the value of the freshwater flux $\Fbar$. For low or high freshwater fluxes the residual admits only a single root and the system is monostable. By computing the number of roots while sweeping $\Fbar$ across the parameter space, we identify two saddle-node bifurcations at $\Fbar_{\mathrm{crit,a}} \approx \qty{2.57}{m.yr^{-1}}$ and $\Fbar_{\mathrm{crit,c}} \approx \qty{3.92}{m.yr^{-1}}$. Between these two values we can observe two stable states of the AMOC which leads to a bistable system. \\
+
+This bistable window is responsible for a pronounced \textbf{hysteresis}. If the system starts in the active state and $\Fbar$ is gradually increased, the circulation remains on the active branch until $\Fbar$ exceeds $\Fbar_{\mathrm{crit,c}}$. Beyond this tipping point, the active equilibrium disappears and the AMOC collapses toward $E_3$. Conversely, if $\Fbar$ is reduced enough from the collapsed state, the circulation does not recover at $\Fbar_{\mathrm{crit,c}}$ when the system becomes bistable again, but it remains in the collapsed state until $\Fbar$ drops below $\Fbar_{\mathrm{crit,a}}$, where the collapsed equilibrium vanishes and the system transitions abruptly back to the active state.
+
+\subsection{Numerical Time Integration}
+
+To verify these stability properties dynamically, we integrate the reduced one-dimensional model from eq~\eqref{eq:reduction_1d} forward in time using an explicit Euler scheme with $N = 1000$ steps and a time step $dt = 3.33 \times 10^{-3}$ which is $\approx \qty{0.72}{yr}$ with dimension. Fixing $\Fbar = 3.25\mpyr$ inside the bistable regime, the three equilibrium salinity gradients are located at $\Delta S_a \approx \qty{1.0}{psu}$ (active), $\Delta S_b \approx \qty{3.0}{psu}$ (unstable), and $\Delta S_c \approx \qty{5.0}{psu}$ (collapsed).
+
+As illustrated in [Fig.~\ref{fig:no_noise}], the asymptotic fate of the trajectory is governed by the initial salinity contrast $\Delta S_0$ relative to the unstable barrier $\Delta S_b$. If $\Delta S_0 < \Delta S_b$, the salinity gradient will converge towards the stable active state and conversely, if $\Delta S_0 > \Delta S_b$, it will converge towards the stable collapsed state. The closer $\Delta S_0$ is to the barrier, the more time it will take to converge and we can see very well in [Fig. \ref{fig:no_noise3}] that in the neighborhood of $\Delta S$, the system takes time to diverge from it because, despite being unstable, it still is an equilibrium.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.32\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{NoNoiseF3_25-DS02_10.png}
+    \caption{$\Fbar = 3.25\text{ m yr}^{-1}$, ${\Delta S}_0 = 2.10$ psu}
+    \label{fig:no_noise1}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.32\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{NoNoiseF3_25-DS03_50.png}
+    \caption{$\Fbar = 3.25\text{ m yr}^{-1}$, ${\Delta S}_0 = 3.50$ psu}
+    \label{fig:no_noise2}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.32\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{NoNoiseF2_73-DS03_50.png}
+    \caption{$\Fbar = 2.73\text{ m yr}^{-1}$, ${\Delta S}_0 = 3.50$ psu}
+    \label{fig:no_noise3}
+  \end{subfigure}
+  \caption{The evolution of the system over 700 years. We can see that the system ends up in either the active or collapsed state depending on the value of \Fbar as well as the initial condition $\Delta S_0$}
+  \label{fig:no_noise}
+\end{figure}
+
+
+%%%  4. STOCHASTIC FORCING  %%%
+
+\section{Stochastic Forcing and Noise-Induced Transitions}
+\label{sec:stochastic}
+
+We will now consider the freshwater flux to be composed of a deterministic part \Fbar and a stochastic part $F'(t)$ such that 
+\begin{equation}
+    F(t) = \Fbar + F'(t).
+\end{equation}
+Where F'(t) is a gaussian noise of standard deviation $\sigma_F =3\Fbar$ and mean 0. 
+\noindent  With the same considerations as in section \ref{sec:deterministic}, we also have the dimensionless form $$p(t) = \bar{p} + p'(t).$$
+
+
+\subsection{Stochastic Potential}
+With the new stochastic contribution to the freshwater flux, the 1-D equation (\ref{eq:reduction_1d}) for the dimensionless salinity gradient becomes 
+\begin{equation}
+    \dot{y} = -[1 + \mu ^2 (y-1)^2]y + \bar{p} +p'(t)
+    \label{eq:salinity_noise_1d}
+\end{equation}
+    
+\begin{subequations}
+    \label{eq:particle}
+    The equation of motion for a particle in a potential $V(y)$ with viscous dissipation of coefficient $\gamma$ and thermal agitation $p'(t)$ is 
+    \begin{equation}
+        m\ddot{y} + \gamma \dot{y} = -\frac{dV}{dy} + p'(t).
+        \label{eq:particle_in_pot}
+    \end{equation}
+    If the particle has no inertia, and we take $\gamma = 1$ then the equation becomes 
+    \begin{equation}
+        \dot{y} = -\frac{dV}{dy} + p'(t).
+        \label{eq:particle_no_mass}
+    \end{equation}
+\end{subequations}
+which gives exactly equation \eqref{eq:salinity_noise_1d} if we take 
+\begin{equation}
+    V(y) = \mu^2 \left(\frac{y^4}{4} - \frac{2}{3}y^3 + \frac{y^2}{2}\right) + \frac{y^2}{2} - \overline{p}y .
+    \label{potential}
+\end{equation}
+
+This shows that, once the system is reduced to a 1-dimensional problem, the salinity gradient behaves like a non-inertive particle in a potential. This potential does not depend on the stochastic part of $F$ which is very useful to see the tendency of the system. We can compute this potential for different values of \Fbar and find its local minima and maxima \See{fig:potentials}. It obviously gives us quite the same information as the work done previously with the residual, but it is nice to see that the results are the same, with the system going from the monostable active state to the bistable regime around \Fbar$\approx \qty{2.57}{m.yr^{-1}}$ and then to the monostable collapsed state around \Fbar$\approx \qty{3.92}{m.yr^{-1}}$. It is also a great way to view the hysteresis of the system, because we see that multiple equilibria exist for the same value of \Fbar and once in one of the two wells, it requires a great variation in \Fbar for the system to become monostable and have a transition into the other well.  
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.32\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Potential_2_30.png}
+    \caption{$\Fbar = 2.30\text{ m yr}^{-1}$}
+    \label{fig:pot_low}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.32\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Potential_3_25.png}
+    \caption{$\Fbar = 3.25\text{ m yr}^{-1}$}
+    \label{fig:pot_mid}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.32\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Potential_4_10.png}
+    \caption{$\Fbar = 4.10\text{ m yr}^{-1}$}
+    \label{fig:pot_high}
+  \end{subfigure}
+  \caption{Dimensional potential $V(\Delta S)$ for different values of the mean freshwater flux \Fbar, illustrating \\ (a) the monostable active state, (b) the bistable double-well regime and (c) the monostable collapsed state. Green dots show the stable equilibria and red dots show the unstable ones. }
+  \label{fig:potentials}
+\end{figure}
+
+
+\subsection{Time Evolution and Transition Waiting Time}
+\subsubsection{Time evolution}
+To see how the system evolves with time, we can apply the same Euler scheme as before by using eq.~\eqref{eq:salinity_noise_1d} for $\dot{y}$ where $p'(t)$ is sampled at each step from a gaussian distribution. We see that in the bistable regime the noise can, after a certain time, produce transitions between the active state and the collapsed state \See{fig:time_evo}. This happens because once in a while the noise accumulates in the same direction over enough time for the system to run past the unstable equilibrium and collapse or recover.
+
+These transitions happen at different frequencies depending on the value of \Fbar and $\approx 3.25\mpyr$ is the value for which we see the most transitions because it is the one that makes for a symmetric potential. For lower values, the active state is predominant and the system has more difficulty to transit from the low salinity equilibrium to the high one and more ease to go back from it, because of the potential barrier. The inverse is true for higher values of \Fbar for which the collapsed state is predominant.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{TimeEvo1.png}
+    \caption{\Fbar$=3.25\mpyr$}
+    \label{fig:time_evo_1} 
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{TimeEvo2.png}
+    \caption{\Fbar$=3.10\mpyr$}
+    \label{fig:time_evo_2}
+  \end{subfigure}
+  \caption{Time evolution of salinity over 200 000 years for two different \Fbar values, showing more frequent transitions in a) than b) because there is asymmetry in the potential when \Fbar diverges from $3.25\mpyr$.}
+  \label{fig:time_evo}
+\end{figure}
+
+\subsubsection{Transition waiting time}
+We would like to estimate the mean time for a transition to occur and we will first focus on forward transitions, from the active state to the collapsed state $\langle t_{a \to c} \rangle$. In her article, Cessi P. discusses a way to approximate this time (see eq.~4.9 from Cessi (1994)). This approximation, that  requires the diffusion coefficient $D$ to be a lot smaller than the potential barrier at $y_b$, gives
+
+\begin{equation}
+    \langle t_{a \to c} \rangle \approx 2\pi [-V_{yy}(y_a) V_{yy}(y_b)]^{-1/2} \exp[(V(y_b) - V(y_a))/D]. \qquad (D \ll (V(y_b) - V(y_a))
+    \label{eq:average_time}
+\end{equation}
+
+Here $D = dt {\sigma_F}^2/2$ is the diffusion coefficient.
+To compare to our simulations, we can use a simple Monte-Carlo algorithm to simulate a lot of time evolutions, starting from $y_a$ and compute the mean time for them to reach a neighborhood of $y_c$.\\
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \caption{Comparison between analytical escape times $\langle t \rangle$ and Monte Carlo estimates $\hat{\tau}$ ($N = 10\,000$). Transitions denote the number of Monte Carlo runs that crossed the barrier before the maximum simulation time ($\approx 2\,000\,000\text{ yr}$), and $\Delta\%$ is the relative difference between Monte Carlo and analytical values. }
+  \label{tab:mc_comparison_both}
+
+  \begin{subtable}{\textwidth}
+    \centering
+    \caption{Forward transition $a \to c$ (collapse).}
+    \label{tab:mc_comparison_ac}
+    \begin{tabular}{ccccc}
+      \toprule
+      \textbf{$\Fbar$ [\mpyr]} & \textbf{Transitions ($k/N$)} & \textbf{$\langle t_{a \to c} \rangle$ [yr]} & \textbf{M-C $\hat{\tau} \pm \sigma_{\hat{\tau}}$ [yr]} & \textbf{$\Delta\%$} \\
+      \midrule
+      $2.80$ & $1879 / 10\,000$   & $11\,761\,631$ & $10\,481\,917 \pm 241\,812$ & $-10.9\%$ \\
+      $2.90$ & $7260 / 10\,000$   & $1\,656\,623$  & $1\,696\,770 \pm 19\,914$   & $+2.4\%$  \\
+      $3.00$ & $9985 / 10\,000$   & $326\,296$     & $335\,366 \pm 3\,356$      & $+2.8\%$  \\
+      $3.05$ & $10\,000 / 10\,000$ & $161\,162$     & $170\,413 \pm 1\,704$      & $+5.7\%$  \\
+      $3.15$ & $10\,000 / 10\,000$ & $47\,346$      & $52\,288 \pm 523$          & $+10.4\%$ \\
+      $3.20$ & $10\,000 / 10\,000$ & $27\,908$      & $31\,009 \pm 310$          & $+11.1\%$ \\
+      $3.25$ & $10\,000 / 10\,000$ & $17\,309$      & $19\,593 \pm 196$          & $+13.2\%$ \\
+      \bottomrule
+    \end{tabular}
+  \end{subtable}
+
+  \vspace{1.2em} % Espace vertical entre les deux tableaux
+
+  \begin{subtable}{\textwidth}
+    \centering
+    \caption{Backward transition $c \to a$ (recovery).}
+    \label{tab:mc_comparison_ca}
+    \begin{tabular}{ccccc}
+      \toprule
+      \textbf{$\Fbar$ [\mpyr]} & \textbf{Transitions ($k/N$)} & \textbf{$\langle t_{c \to a} \rangle$ [yr]} & \textbf{M-C $\hat{\tau} \pm \sigma_{\hat{\tau}}$ [yr]} & \textbf{$\Delta\%$} \\
+      \midrule
+      $3.25$ & $10\,000 / 10\,000$ & $18\,282$  & $20\,953 \pm 210$    & $+14.6\%$ \\
+      $3.30$ & $9999 / 10\,000$   & $23\,571$ & $26\,621 \pm 266$ & $+12.9\%$ \\
+      $3.35$ & $9987 / 10\,000$   & $30\,422$ & $33\,359 \pm 334$ & $+9.7\%$  \\
+      $3.40$ & $9931 / 10\,000$   & $39\,296$  & $43\,214 \pm 434$    & $+10.0\%$ \\
+      $3.50$ & $9577 / 10\,000$   & $65\,741$  & $69\,616 \pm 711$    & $+5.9\%$  \\
+      $3.55$ & $9207 / 10\,000$   & $85\,214$  & $86\,291 \pm 899$    & $+1.3\%$  \\
+      $3.60$ & $8603 / 10\,000$   & $110\,740$ & $110\,676 \pm 1\,193$ & $-0.1\%$  \\
+      $3.65$ & $7993 / 10\,000$   & $144\,511$ & $135\,074 \pm 1\,511$ & $-6.5\%$  \\
+      \bottomrule
+    \end{tabular}
+  \end{subtable}
+\end{table}
+
+We see from [Table~\ref{tab:mc_comparison_ac}] that for $\Fbar = 3.25 \mpyr$, the average time to see a transition from the active state to the collapsed state is about 19,500 years. Because $V(y)$ is almost symmetric for this value of \Fbar, the same applies to the other way around and we would expect to see an average of 10 transitions on a simulation over 200 000 years like we did in [Fig.~\ref{fig:time_evo_1}]. 
+
+For other values of \Fbar, we see that the transitions take a lot longer the more \Fbar is low which is expected because the potential barrier is much higher and $\langle t_{a \to c} \rangle$ grows exponentially with the height of that barrier [see eq.~\eqref{eq:average_time}]. We can also note that the difference between the two calculations is quite large, and that is because we suppose $D \ll \Delta V$ for $\langle t_{a \to c} \rangle$ to be accurate but here $\Delta V/D \approx 3$. \\
+
+We can now apply the same logic to backward transitions. We can see in [Table~\ref{tab:mc_comparison_both}] that for the same change $|\Delta\Fbar|$ the difference in mean transition time is much greater for a forward transition. This is due to $\sigma_F$ depending on the value of \Fbar.
+
+\subsection{Non-Stationary Mean Freshwater Flux}
+To go a bit further, we can implement a modification in the freshwater-flux $$F(t) = F_d(t) + F'(t)$$ where $F_d(t)$ is a deterministic time-dependent function of our choice. We defined earlier $\sigma_F$ = $3\Fbar$ and we will keep it like that for simplicity with \Fbar being defined for each deterministic function. 
+We can now integrate our equations in time as we did before but accounting for the fact that the deterministic part of F varies in time. \\ \\
+
+
+\subsubsection{Sinusoidal Freshwater Flux}
+First, we will let it be that $$F(t) = \Fbar + A sin(\omega t) + F'(t) \qquad \textit{with} \qquad \omega = \frac{2\pi}{T}$$  where $T$ is the period of oscillation and $A = \qty{1.50}{m.yr^{-1}}$. We see by plotting the time evolution that for greater periods, the system is completely driven by the oscillations [Fig.~\ref{fig:sinus1}]. However, when reducing the period to a certain point, the oscillations in $\Delta S$ seems to completely vanish and the time evolution is visually indistinguishable as if \Fbar was constant  [Fig.~\ref{fig:sinus2}]. If the simulations are run with a constant seed for the noise, the plots are exactly the same whether \Fbar is constant or sinusoidal.\\
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{SinusT_10.png}
+    \caption{$T=10 kyr$}
+    \label{fig:sinus1} 
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{SinusT_005.png}
+    \caption{$T = 50 years$}
+    \label{fig:sinus2}
+  \end{subfigure}
+  \caption{Time evolution of salinity over 200 000 years for sinusoidal freshwater-flux and \Fbar $=3.25\mpyr$. The stable and unstable equilibria represented by the green and red lines are those for \Fbar $= 3.25\mpyr$ without taking the noise in account}
+  \label{fig:time_evo_sinus}
+\end{figure}
+
+\FloatBarrier
+In reality the oscillations are only damped but the noise overcomes them so that is why we do'nt see them on the plots, this is shown in Fig. \ref{fig:SinusNoNoise} where we can see that the decadal oscillation is of much smaller amplitude. This is why when we add the noise the oscillations can not drive transitions anymore with such small periods. Also, because it happens around $T = 50$ years and the time step used in our simulations is $dt.t_d = 3.33 \times10^{-3} \times 219 \approx0.73$ years, we can exclude that the vanishing of the oscillations could be a numerical error, which means that multi-decadal oscillations do not have an impact on the state and equilibrium of the AMOC because of the inertia of the salinity. We could call that system a low-pass filter for harmonic oscillations in the freshwater flux.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{SinusNoNoise.png}
+    \caption{$T=500 years$}
+    \label{fig:sinusNoNoise1} 
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{SinusNoNoiseDamped.png}
+    \caption{$T = 50 years$}
+    \label{fig:SinusNoNoise2}
+  \end{subfigure}
+  \caption{Time evolution of salinity for sinusoidal freshwater-flux and \Fbar $=3.25\mpyr$.}
+  \label{fig:SinusNoNoise}
+\end{figure}
+
+\subsubsection{Other Freshwater Fluxes}
+We also made simulations for a linear freshwater flux of the form $F(t) = \Fbar + \alpha  t$ and for an exponential one of the form $F(t) = \Fbar \exp(\beta t)$. Both of these cases showcased expected results where the system is transitioning from a purely active state, to a bistable state and then to a purely collapsed state. We can see this very well in [Fig.~\ref{fig:other_F}]. Here the noise causes a collapse earlier than when the system becomes monostable.\\
+
+%\clearpage
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{Linear_a001_f246.png}
+    \caption{$F(t) = 2.46 + 0.02t ~~\mpyr$}
+    \label{fig:linear} 
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{Exp_b0004_f232.png}
+    \caption{$F(t) = 2.32 \exp(0.004t) ~~\mpyr$}
+    \label{fig:exponential}
+  \end{subfigure}
+  \caption{Time evolution of salinity for linear and exponential freshwater-flux where t is in kyr. The equilibria in dotted lines are calculated every 1000 steps. }
+  \label{fig:other_F}
+\end{figure}
+
+However, this nice $S$-shaped curve in Fig. \ref{fig:linear} for the two attractors and the saddle-point really shows the hysteresis of the system. This is basically the plot of the state of the system in regards to \Fbar because \Fbar is here proportional to time.
+To showcase this even more, we computed again the time evolution without noise and the results show it very clearly \See{fig:LinearNoNoise}.
+
+In this case $F$ is changing very slowly so when the system is not bistable anymore, $\Delta S$ seems to collapse instantly. This would obviously work in the other way around where $\Delta S$ would recover from the top curve back to the bottom one.
+
+
+\begin{figure}
+\centering
+\includegraphics[width=0.48\linewidth]{LinearNoNoise.png}
+\includegraphics[width=0.48\linewidth]{LinearNoNoiseReverse.png}
+\caption{Evolution of the system with no noise and a linear forcing on the freshwater flux. }
+\label{fig:LinearNoNoise}
+\end{figure}
+
+\section{Conclusion and discussion}
+ 
+During this project, we analyzed and showcased the properties of the two-box model established in Cessi, P (1994) \cite{cessi1994}. We acknowledged the presence of one or two stable equilibria depending on the value of the freshwater flux \Fbar, with the bistable window being $\Fbar \approx [2.57~;~3.92]\mpyr$ by using the equation of state for $\Delta S$ as well as the potential that we find in the dynamical equations. 
+
+We also looked at the possible noise-induced transitions and saw that they could be more likely in a way or another depending on the value of \Fbar with 3.25 \mpyr being about where the collapse of the system is as frequent as its recovery. However, by looking at the average time for transitions to appear (with the approximation done by Cessi and by Monte-Carlo analysis) for multiple values of \Fbar, we saw that the system was less sensitive to variations in \Fbar for higher values of it. 
+
+We finally saw that harmonic oscillations in the freshwater flux could induce transitions as well, but that if the period were small enough (some dozens of years) the system would act as a low-pass filter and not show any difference in its evolution in time. \\
+
+The two-box model of the AMOC is a very simplistic model, which turns out to be its strength as well as its weakness. It makes for a very straightforward and easy comprehension of the system and how it can see transitions in state and hysteresis. However, it is clear that it is not a very accurate description of the real thermohaline circulation and would require modifications to be more precise and to be used as a prediction tool. 
+
+Some possible upgrades to this model would be the addition of more boxes, such as a third box in latitude and a second box in the depth of the ocean. We could imagine a 6-box model and would probably not be able to reduce its governing equations to one dimension, but we could resolve them by numerical analysis and get a more accurate description of the case. 
+
+\section*{Declaration of Generative AI Usage}
+During the preparation of this work, we resorted to the use of generative AI tools as a help for gathering resources about code optimization, LaTeX formatting and for the detection of grammatical errors. We produced and wrote everything ourselves, but generative AI might have had an influence on the way we solved and considered certain problems. All physical derivations, numerical calculations, data analyses, and scientific interpretations were performed and carefully verified by us.
+\begin{thebibliography}{9}
+
+\bibitem{cessi1994}
+Cessi, P. (1994). A simple box model of stochastically forced thermohaline flow. \textit{Journal of Physical Oceanography}, 24(9), 1911--1920.
+
+\bibitem{stommel1961}
+Stommel, H. (1961). Thermohaline convection with two stable regimes of flow. \textit{Tellus}, 13(2), 224--230.
+
+\end{thebibliography}
+
+\end{document}
