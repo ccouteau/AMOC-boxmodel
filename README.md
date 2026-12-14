@@ -7,10 +7,11 @@
 <div align="center">
 
 # Multiple equilibria and abrupt changes of the oceanic thermohaline circulation
-# Personal work of LPHYS2162 – Academic year 2026–2027
-    
+Personal work of LPHYS2162 – Academic year 2026–2027
 
-**This project is made to answer the questions and complete the tasks listed in documents\LPHYS2162_Project_2026.pdf**
+<div align="left">
+
+This project is made to answer the questions and complete the tasks listed in documents\LPHYS2162_Project_2026.pdf
 
 
 Everything can be seen on https://amoc-boxmodel-cessi.streamlit.app/
