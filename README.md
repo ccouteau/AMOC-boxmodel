@@ -24,7 +24,7 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Launching part_2.py will run some coputations by default and show you the plot of the potential with a very fluid slider which is not possible to do in the streamlit page.
+Launching part_2.py will run some computations by default and show you the plot of the potential with a very fluid slider which is not possible to do in the streamlit page.
 
 Célian Couteau - Denis Collin
 
