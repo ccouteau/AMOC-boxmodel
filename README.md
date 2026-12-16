@@ -24,7 +24,7 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Launching part_2.py can be nice to see fluid transitions in the potential as the slider for the value of F̄ is updated continuously in the matplotlib interface.
+Launching part_2.py will run some coputations by default and show you the plot of the potential with a very fluid slider which is not possible to do in the streamlit page.
 
 Célian Couteau - Denis Collin
 
